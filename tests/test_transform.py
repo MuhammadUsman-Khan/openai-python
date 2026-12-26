@@ -526,3 +526,25 @@ async def test_not_required_transforms(use_async: bool) -> None:
     assert await transform({"items": [{"this_thing": 1}]}, DateDictWithNotRequiredAlias, use_async) == {
         "items": [{"this__thing": 1}]
     }
+
+
+class NestedWithUnresolvedHint(TypedDict):
+    # `PurePath` is intentionally not imported at runtime (as with a
+    # TYPE_CHECKING-only import), so this hint cannot be resolved.
+    path: NotRequired[PurePath]  # type: ignore[name-defined]  # noqa: F821
+    name: NotRequired[str]
+
+
+class OuterWithUnresolvedNestedHint(TypedDict):
+    title: str
+    nested: NotRequired[NestedWithUnresolvedHint]
+
+
+@parametrize
+@pytest.mark.asyncio
+async def test_unresolved_nested_hint_omitted_field(use_async: bool) -> None:
+    # An omitted nested field must not force resolution of its hints.
+    assert await transform({"title": "Sample"}, OuterWithUnresolvedNestedHint, use_async) == {"title": "Sample"}
+    assert await transform(
+        {"title": "Sample", "nested": not_given}, OuterWithUnresolvedNestedHint, use_async
+    ) == {"title": "Sample"}

@@ -508,8 +508,11 @@ def _transform_recursive(
 
     try:
         plan = _type_plan(inner_type)
-    except TypeError:
-        # Unhashable annotation; fall through to the slow path below.
+    except (TypeError, NameError):
+        # Unhashable annotation, or a forward reference that cannot be
+        # resolved at runtime (e.g. a TYPE_CHECKING-only import): fall
+        # through to the slow path below, which only resolves hints for
+        # fields that are actually present.
         plan = None
     if plan is not None and plan is not _LAZY and _fast_path_ok(annotation, inner_type, plan):
         return _transform_fast(data, plan, annotation)
@@ -684,8 +687,11 @@ async def _async_transform_recursive(
 
     try:
         plan = _type_plan(inner_type)
-    except TypeError:
-        # Unhashable annotation; fall through to the slow path below.
+    except (TypeError, NameError):
+        # Unhashable annotation, or a forward reference that cannot be
+        # resolved at runtime (e.g. a TYPE_CHECKING-only import): fall
+        # through to the slow path below, which only resolves hints for
+        # fields that are actually present.
         plan = None
     if plan is not None and plan is not _LAZY and _fast_path_ok(annotation, inner_type, plan):
         return await _async_transform_fast(data, plan, annotation)
